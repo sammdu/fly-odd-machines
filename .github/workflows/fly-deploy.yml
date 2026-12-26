@@ -11,6 +11,14 @@ on:
                     - Execute job.sh and shutdown
                 default: Stay accessible via SSH
                 required: true
+            machine_volume:
+                description: Machine volume
+                type: choice
+                options:
+                    - Keep existing
+                    - Create new
+                default: Keep existing
+                required: true
             artifact_name:
                 description: Output artifact filename
                 type: string
@@ -98,6 +106,7 @@ jobs:
                   echo "SSH_HOST=$app.fly.dev" >> "$GITHUB_ENV"
                   echo "SSH_PORT=$ssh_port" >> "$GITHUB_ENV"
             - name: Recreate Machine and volume
+              if: inputs.machine_volume == 'Create new'
               shell: bash
               run: |
                   machines=$(flyctl machines list --app "$FLY_APP" --json)
@@ -106,7 +115,8 @@ jobs:
                   volumes=$(flyctl volumes list --app "$FLY_APP" --json)
                   jq -r '.[].id' <<< "$volumes" | xargs -r flyctl volumes destroy --app "$FLY_APP" --yes
 
-                  flyctl deploy --config fly.json --env MODE="$MODE" --env ARTIFACT_NAME="$ARTIFACT_NAME" --ha=false --strategy immediate --yes
+            - name: Deploy Machine
+              run: flyctl deploy --config fly.json --env MODE="$MODE" --env ARTIFACT_NAME="$ARTIFACT_NAME" --env JOB_RUN_ID="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --ha=false --strategy immediate --yes
             - name: Print access details
               shell: bash
               env:

@@ -47,10 +47,17 @@ fi
 
 cd "$user_home" || exit 1
 
-# The home volume survives restarts and is replaced on deploy.
+# Run the job once per deployment, even when deployments share a home volume.
 status_file="$user_home/.job_status"
-if [ ! -f "$status_file" ]; then
+run_file="$user_home/.job_run_id"
+previous_run=
+if [ -f "$run_file" ]; then
+    previous_run=$(cat "$run_file") || exit 1
+fi
+
+if [[ ! -f "$status_file" || ( -n "$JOB_RUN_ID" && "$JOB_RUN_ID" != "$previous_run" ) ]]; then
     echo running > "$status_file" || exit 1
+    printf '%s\n' "$JOB_RUN_ID" > "$run_file" || exit 1
     runuser -u "$DEVUSER" -- "$@"
     status=$?
     echo "$status" > "$status_file" || exit 1
