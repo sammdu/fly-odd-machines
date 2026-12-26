@@ -27,6 +27,10 @@ chmod 0440 "/etc/sudoers.d/$DEVUSER" || exit 1
 
 install -d -o "$DEVUSER" -g "$DEVUSER" "$user_home" || exit 1
 
+if [[ ! -e "$user_home/.profile" && ! -L "$user_home/.profile" ]]; then
+    runuser -u "$DEVUSER" -- cp -n /etc/skel/.profile "$user_home/" || exit 1
+fi
+
 if [ -n "$SSH_AUTHORIZED_KEYS" ]; then
     install -d -o root -g root -m 0755 /run/sshd || exit 1
     install -d -o "$DEVUSER" -g "$DEVUSER" -m 0700 "$user_home/.ssh" || exit 1
